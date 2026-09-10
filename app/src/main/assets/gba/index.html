@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emulador GBA Retro</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body, html { width: 100vw; height: 100vh; background-color: #000; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: #fff; }
+        #canvas-container { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; background: #000; position: relative; }
+        #game-box { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        #status-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00E5FF; font-size: 15px; font-weight: bold; text-align: center; z-index: 99; padding: 16px; background: rgba(0,0,0,0.85); border-radius: 12px; border: 1px solid #00E5FF; pointer-events: none; }
+        iframe, canvas { width: 100% !important; height: 100% !important; object-fit: contain !important; image-rendering: pixelated; }
+    </style>
+</head>
+<body>
+    <div id="status-msg">🎮 Toca "ABRIR .GBA" arriba para elegir tu juego</div>
+    <div id="canvas-container">
+        <div id="game-box"></div>
+    </div>
+
+    <script>
+        window.startGbaGame = function(filename) {
+            var msg = document.getElementById('status-msg');
+            if (msg) msg.style.display = 'none';
+
+            var gameBox = document.getElementById('game-box');
+            if (gameBox) gameBox.innerHTML = '';
+
+            window.EJS_player = '#game-box';
+            window.EJS_core = 'gba';
+            window.EJS_gameName = filename || 'Pokemon Emerald';
+            window.EJS_gameUrl = 'https://emulator.local/current_rom.gba?t=' + Date.now();
+            window.EJS_language = 'en-US';
+            window.EJS_threads = false;
+            window.EJS_disableWebGL = true;
+            window.EJS_volume = 0;
+            window.EJS_defaultVolume = 0;
+            window.EJS_startOnLoaded = true;
+            window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+
+            var s = document.createElement('script');
+            s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+            s.onload = function() {
+                console.log("Loader.js cargado e iniciando emulación GBA...");
+            };
+            document.body.appendChild(s);
+        };
+
+        window.setGbaSpeed = function(speed) {
+            if (window.EJS_emulator && typeof window.EJS_emulator.setSpeed === 'function') {
+                window.EJS_emulator.setSpeed(speed);
+            } else if (window.EJS_player && window.EJS_player.setSpeed) {
+                window.EJS_player.setSpeed(speed);
+            }
+        };
+
+        window.sendGbaKey = function(key, isPressed) {
+            var eventType = isPressed ? 'keydown' : 'keyup';
+            var keyCodeMap = {
+                'A': 90,       // Z key
+                'B': 88,       // X key
+                'L': 65,       // A key
+                'R': 83,       // S key
+                'START': 13,   // Enter key
+                'SELECT': 16,  // Shift key
+                'UP': 38,      // Up Arrow
+                'DOWN': 40,    // Down Arrow
+                'LEFT': 37,    // Left Arrow
+                'RIGHT': 39    // Right Arrow
+            };
+            var code = keyCodeMap[key];
+            if (code) {
+                var ev = new KeyboardEvent(eventType, { keyCode: code, which: code, bubbles: true, cancelable: true });
+                document.dispatchEvent(ev);
+                window.dispatchEvent(ev);
+            }
+        };
+    </script>
+</body>
+</html>
