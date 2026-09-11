@@ -60,20 +60,24 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.Mona12Font
 import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.viewmodel.SpotifyViewModel
+import com.example.myapplication.viewmodel.UserViewModel
 import com.example.myapplication.viewmodel.TetrisViewModel
 
 @Composable
 fun PantallaTetris(
     viewModel: SpotifyViewModel,
     tetrisViewModel: TetrisViewModel = viewModel(),
+    userViewModel: UserViewModel = viewModel(),
     onBack: () -> Unit,
     onNavigateToPlayer: () -> Unit,
     onNavigateToConverter: () -> Unit = {},
     onNavigateToPlaylists: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val usuarioEmail = viewModel.nombreUsuarioSpotify.let {
-        if (it.contains("@")) it else "$it@spotify.com"
+    val usuarioEmail = userViewModel.userEmail.ifEmpty {
+        viewModel.nombreUsuarioSpotify.let {
+            if (it.contains("@")) it else "$it@spotify.com"
+        }
     }
 
     var mostrarLeaderboardModal by remember { mutableStateOf(false) }
