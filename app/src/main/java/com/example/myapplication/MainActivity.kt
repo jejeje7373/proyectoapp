@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(
                     navController = navController,
-                    startDestination = if (userViewModel.isLoggedIn) "home" else "login",
+                    startDestination = if (userViewModel.isLoggedIn && (spotifyViewModel.tokenActual.isNotEmpty() || spotifyViewModel.modoLibreActivo)) "home" else "login",
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black),
@@ -179,7 +179,11 @@ class MainActivity : ComponentActivity() {
                 composable("login") {
                     PantallaLogin(
                         userViewModel = userViewModel,
-                        onLoginExitoso = {
+                        spotifyViewModel = spotifyViewModel,
+                        onConectarSpotify = {
+                            autenticarConSpotify()
+                        },
+                        onContinuarHome = {
                             navController.navigate("home") {
                                 popUpTo("login") { inclusive = true }
                             }
