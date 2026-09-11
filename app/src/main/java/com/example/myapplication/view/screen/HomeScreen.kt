@@ -48,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.view.components.SeccionHorizontalCanciones
 import com.example.myapplication.viewmodel.SpotifyViewModel
+import com.example.myapplication.viewmodel.UserViewModel
 
 val ColorFondo = Color(0xFF050505)
 val ColorCyan = Color(0xFF00E5FF)
@@ -63,7 +64,8 @@ fun HomeScreen(
     onNavigateToTetris: () -> Unit = {},
     onNavigateToGba: () -> Unit = {},
     viewModel: SpotifyViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
-    onReautenticar: () -> Unit = {}
+    onReautenticar: () -> Unit = {},
+    userViewModel: UserViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val cancionesMeGusta = viewModel.cancionesMeGusta
     val cancionesRecientes = viewModel.cancionesRecientes
