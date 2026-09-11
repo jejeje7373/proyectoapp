@@ -26,7 +26,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 
 // IMPORTANTE: Reemplaza este valor con tu WEB Client ID de Google Console
-private const val WEB_CLIENT_ID = "TU_WEB_CLIENT_ID_AQUI.apps.googleusercontent.com"
+private const val WEB_CLIENT_ID = "909564657811-r1dourijqoml97s7v1d0u618hhbtq76r.apps.googleusercontent.com"
 
 @Composable
 fun PantallaLogin(
