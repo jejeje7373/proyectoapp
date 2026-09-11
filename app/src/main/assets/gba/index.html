@@ -41,6 +41,49 @@
             return bytes;
         }
 
+        // Conexión con el menú interno de EmulatorJS (Save State / Load State nativos)
+        window.EJS_onSaveState = function(data) {
+            try {
+                var stateBytes = (data && data.state) ? data.state : (window.EJS_emulator && window.EJS_emulator.gameManager ? window.EJS_emulator.gameManager.getState() : null);
+                if (stateBytes) {
+                    var b64 = uint8ToBase64(stateBytes);
+                    var romName = window.EJS_gameName || "default_rom";
+                    if (window.GbaBridge) {
+                        window.GbaBridge.saveStateToDisk(romName, b64);
+                    }
+                    if (window.EJS_emulator && window.EJS_emulator.displayMessage) {
+                        window.EJS_emulator.displayMessage("PARTIDA GUARDADA EN EL DISCO");
+                    }
+                }
+            } catch(e) {
+                console.error("Error en EJS_onSaveState:", e);
+            }
+        };
+
+        window.EJS_onLoadState = function() {
+            try {
+                var romName = window.EJS_gameName || "default_rom";
+                if (window.GbaBridge) {
+                    var b64 = window.GbaBridge.getSavedStateFromDisk(romName);
+                    if (b64 && b64.length > 0) {
+                        var bytes = base64ToUint8(b64);
+                        if (window.EJS_emulator && window.EJS_emulator.gameManager) {
+                            window.EJS_emulator.gameManager.loadState(bytes);
+                        }
+                        if (window.EJS_emulator && window.EJS_emulator.displayMessage) {
+                            window.EJS_emulator.displayMessage("PARTIDA CARGADA DESDE EL DISCO");
+                        }
+                        return;
+                    }
+                }
+                if (window.EJS_emulator && window.EJS_emulator.displayMessage) {
+                    window.EJS_emulator.displayMessage("NO HAY PARTIDA GUARDADA");
+                }
+            } catch(e) {
+                console.error("Error en EJS_onLoadState:", e);
+            }
+        };
+
         window.startGbaGame = function(filename) {
             var msg = document.getElementById("status-msg");
             if (msg) msg.style.display = "none";
@@ -86,55 +129,13 @@
         };
 
         window.saveGbaState = function() {
-            try {
-                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) {
-                    console.warn("Emulador aún no listo para guardar");
-                    if (window.GbaBridge) window.GbaBridge.showToast("El juego todavía está cargando...");
-                    return false;
-                }
-                var state = window.EJS_emulator.gameManager.getState();
-                if (state && state.length > 0) {
-                    var b64 = uint8ToBase64(state);
-                    var romName = window.EJS_gameName || "default_rom";
-                    if (window.GbaBridge) {
-                        window.GbaBridge.saveStateToDisk(romName, b64);
-                    }
-                    return true;
-                }
-            } catch(e) {
-                console.error("Error al guardar partida:", e);
-                if (window.GbaBridge) window.GbaBridge.showToast("Error al guardar: " + e.message);
-            }
-            return false;
+            window.EJS_onSaveState(null);
+            return true;
         };
 
         window.loadGbaState = function() {
-            try {
-                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) {
-                    console.warn("Emulador aún no listo para cargar");
-                    if (window.GbaBridge) window.GbaBridge.showToast("El juego todavía está cargando...");
-                    return false;
-                }
-                var romName = window.EJS_gameName || "default_rom";
-                var b64 = "";
-                if (window.GbaBridge) {
-                    b64 = window.GbaBridge.getSavedStateFromDisk(romName);
-                }
-                if (!b64 || b64.length === 0) {
-                    if (window.GbaBridge) window.GbaBridge.showToast("No hay partida guardada para este juego");
-                    return false;
-                }
-                var bytes = base64ToUint8(b64);
-                window.EJS_emulator.gameManager.loadState(bytes);
-                if (window.GbaBridge) {
-                    window.GbaBridge.showToast("📂 Partida cargada exitosamente");
-                }
-                return true;
-            } catch(e) {
-                console.error("Error al cargar partida:", e);
-                if (window.GbaBridge) window.GbaBridge.showToast("Error al cargar: " + e.message);
-            }
-            return false;
+            window.EJS_onLoadState();
+            return true;
         };
 
         window.setGbaSpeed = function(speed) {
