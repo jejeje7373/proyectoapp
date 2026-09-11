@@ -49,8 +49,8 @@ class GbaActivity : ComponentActivity() {
                 txtTitleGba.text = fileName
                 val ok = guardarRomLocalmente(uri)
                 if (ok) {
-                    webViewGba.evaluateJavascript("window.startGbaGame();", null)
-                    Log.d("GBA_ACTIVITY", "ROM  cargada exitosamente.")
+                    webViewGba.evaluateJavascript("window.startGbaGame('$fileName');", null)
+                    Log.d("GBA_ACTIVITY", "ROM '$fileName' cargada exitosamente.")
                 }
             }
         }
@@ -82,8 +82,6 @@ class GbaActivity : ComponentActivity() {
 
         val btnBackGba: ImageButton = findViewById(R.id.btnBackGba)
         val btnLoadRom: Button = findViewById(R.id.btnLoadRom)
-        val btnSaveStateGba: Button = findViewById(R.id.btnSaveStateGba)
-        val btnLoadStateGba: Button = findViewById(R.id.btnLoadStateGba)
 
         btnBackGba.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
@@ -104,15 +102,7 @@ class GbaActivity : ComponentActivity() {
             webViewGba.evaluateJavascript("window.setGbaSpeed($speedVal);", null)
         }
 
-        btnSaveStateGba.setOnClickListener {
-            webViewGba.evaluateJavascript("window.saveGbaState();", null)
-        }
-
-        btnLoadStateGba.setOnClickListener {
-            webViewGba.evaluateJavascript("window.loadGbaState();", null)
-        }
-
-        // Configuración de WebView NATIVO con Bridge para guardar/cargar estados persistentes
+        // Configuración de WebView NATIVO con Bridge para conectar los botones internos del emulador
         webViewGba.apply {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.javaScriptEnabled = true
@@ -134,7 +124,7 @@ class GbaActivity : ComponentActivity() {
                     val romFile = File(cacheDir, "current_rom.gba")
                     if (!lastRom.isNullOrEmpty() && romFile.exists() && romFile.length() > 0) {
                         txtTitleGba.text = lastRom
-                        view?.evaluateJavascript("window.startGbaGame();", null)
+                        view?.evaluateJavascript("window.startGbaGame('$lastRom');", null)
                         Log.d("GBA_ACTIVITY", "Auto-reanudando ROM: $lastRom")
                     }
                 }
@@ -189,10 +179,10 @@ class GbaActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         try {
-            // Auto-guardar la partida al salir de la pantalla
+            // Auto-guardado al salir del emulador
             webViewGba.evaluateJavascript("window.saveGbaState();", null)
         } catch (e: Exception) {
-            Log.e("GBA_ACTIVITY", "Error auto-guardando partida: ${e.message}")
+            Log.e("GBA_ACTIVITY", "Error en auto-guardado: ${e.message}")
         }
     }
 
