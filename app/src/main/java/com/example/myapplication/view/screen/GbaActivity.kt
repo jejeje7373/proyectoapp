@@ -1,12 +1,15 @@
 package com.example.myapplication.view.screen
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -15,6 +18,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
@@ -45,8 +49,8 @@ class GbaActivity : ComponentActivity() {
                 txtTitleGba.text = fileName
                 val ok = guardarRomLocalmente(uri)
                 if (ok) {
-                    webViewGba.evaluateJavascript("window.startGbaGame('$fileName');", null)
-                    Log.d("GBA_ACTIVITY", "ROM '$fileName' cargada exitosamente.")
+                    webViewGba.evaluateJavascript("window.startGbaGame();", null)
+                    Log.d("GBA_ACTIVITY", "ROM  cargada exitosamente.")
                 }
             }
         }
@@ -78,6 +82,8 @@ class GbaActivity : ComponentActivity() {
 
         val btnBackGba: ImageButton = findViewById(R.id.btnBackGba)
         val btnLoadRom: Button = findViewById(R.id.btnLoadRom)
+        val btnSaveStateGba: Button = findViewById(R.id.btnSaveStateGba)
+        val btnLoadStateGba: Button = findViewById(R.id.btnLoadStateGba)
 
         btnBackGba.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
@@ -98,9 +104,15 @@ class GbaActivity : ComponentActivity() {
             webViewGba.evaluateJavascript("window.setGbaSpeed($speedVal);", null)
         }
 
+        btnSaveStateGba.setOnClickListener {
+            webViewGba.evaluateJavascript("window.saveGbaState();", null)
+        }
 
+        btnLoadStateGba.setOnClickListener {
+            webViewGba.evaluateJavascript("window.loadGbaState();", null)
+        }
 
-        // Configuración de WebView NATIVO e independiente fuera de Compose
+        // Configuración de WebView NATIVO con Bridge para guardar/cargar estados persistentes
         webViewGba.apply {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.javaScriptEnabled = true
@@ -113,6 +125,8 @@ class GbaActivity : ComponentActivity() {
             settings.allowUniversalAccessFromFileURLs = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
+            addJavascriptInterface(GbaBridge(this@GbaActivity), "GbaBridge")
+
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
@@ -120,7 +134,7 @@ class GbaActivity : ComponentActivity() {
                     val romFile = File(cacheDir, "current_rom.gba")
                     if (!lastRom.isNullOrEmpty() && romFile.exists() && romFile.length() > 0) {
                         txtTitleGba.text = lastRom
-                        view?.evaluateJavascript("window.startGbaGame('$lastRom');", null)
+                        view?.evaluateJavascript("window.startGbaGame();", null)
                         Log.d("GBA_ACTIVITY", "Auto-reanudando ROM: $lastRom")
                     }
                 }
@@ -172,6 +186,16 @@ class GbaActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        try {
+            // Auto-guardar la partida al salir de la pantalla
+            webViewGba.evaluateJavascript("window.saveGbaState();", null)
+        } catch (e: Exception) {
+            Log.e("GBA_ACTIVITY", "Error auto-guardando partida: ${e.message}")
+        }
+    }
+
     private suspend fun guardarRomLocalmente(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
             val inputStream = contentResolver.openInputStream(uri) ?: return@withContext false
@@ -202,23 +226,53 @@ class GbaActivity : ComponentActivity() {
                 }
             }
         } catch (e: Exception) {
-            Log.e("GBA_ACTIVITY", "Error obteniendo nombre de archivo: ${e.message}")
+            Log.e("GBA_ACTIVITY", "Aviso leyendo nombre ROM: ${e.message}")
         }
         return name
     }
 
-    override fun onPause() {
-        super.onPause()
-        webViewGba.onPause()
-    }
+    // Bridge nativo que persiste los save states en el disco interno del dispositivo
+    class GbaBridge(private val context: Context) {
+        @JavascriptInterface
+        fun saveStateToDisk(romName: String, base64State: String) {
+            try {
+                val savesDir = File(context.filesDir, "gba_saves").apply { mkdirs() }
+                val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+                val saveFile = File(savesDir, "$cleanName.state")
+                saveFile.writeText(base64State)
+                Log.d("GBA_BRIDGE", "Partida guardada en disco: ${saveFile.absolutePath} (${saveFile.length()} bytes)")
+                (context as? Activity)?.runOnUiThread {
+                    Toast.makeText(context, "💾 Partida guardada con éxito", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Log.e("GBA_BRIDGE", "Error guardando en disco: ${e.message}", e)
+            }
+        }
 
-    override fun onResume() {
-        super.onResume()
-        webViewGba.onResume()
-    }
+        @JavascriptInterface
+        fun getSavedStateFromDisk(romName: String): String {
+            return try {
+                val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+                val saveFile = File(File(context.filesDir, "gba_saves"), "$cleanName.state")
+                if (saveFile.exists()) saveFile.readText() else ""
+            } catch (e: Exception) {
+                Log.e("GBA_BRIDGE", "Error leyendo de disco: ${e.message}", e)
+                ""
+            }
+        }
 
-    override fun onDestroy() {
-        webViewGba.destroy()
-        super.onDestroy()
+        @JavascriptInterface
+        fun hasSavedState(romName: String): Boolean {
+            val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+            val saveFile = File(File(context.filesDir, "gba_saves"), "$cleanName.state")
+            return saveFile.exists() && saveFile.length() > 0
+        }
+
+        @JavascriptInterface
+        fun showToast(message: String) {
+            (context as? Activity)?.runOnUiThread {
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 }
