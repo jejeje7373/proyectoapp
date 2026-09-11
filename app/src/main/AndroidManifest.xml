@@ -55,6 +55,12 @@
 
         </activity>
 
+        <activity
+            android:name=".view.screen.GbaActivity"
+            android:hardwareAccelerated="true"
+            android:theme="@style/Theme.MyApplication"
+            android:configChanges="orientation|screenSize" />
+
         <service
             android:name=".model.MusicService"
             android:foregroundServiceType="mediaPlayback"

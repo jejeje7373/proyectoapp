@@ -14,7 +14,7 @@
     </style>
 </head>
 <body>
-    <div id="status-msg">🎮 Toca "ABRIR .GBA" arriba para elegir tu juego</div>
+    <div id="status-msg">🎮 Toca "CARGAR .GBA" arriba para elegir tu juego</div>
     <div id="canvas-container">
         <div id="game-box"></div>
     </div>
@@ -27,10 +27,12 @@
             var gameBox = document.getElementById('game-box');
             if (gameBox) gameBox.innerHTML = '';
 
+            var cleanName = (filename || 'Pokemon_Emerald').replace(/[^a-zA-Z0-9_\-]/g, '_');
+
             window.EJS_player = '#game-box';
             window.EJS_core = 'gba';
-            window.EJS_gameName = filename || 'Pokemon Emerald';
-            window.EJS_gameUrl = 'https://emulator.local/current_rom.gba?t=' + Date.now();
+            window.EJS_gameName = cleanName;
+            window.EJS_gameUrl = 'https://emulator.local/roms/' + cleanName + '.gba';
             window.EJS_language = 'en-US';
             window.EJS_threads = false;
             window.EJS_disableWebGL = true;
@@ -40,11 +42,28 @@
             window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
 
             var s = document.createElement('script');
+            s.id = 'ejs-loader-script';
             s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
             s.onload = function() {
                 console.log("Loader.js cargado e iniciando emulación GBA...");
             };
             document.body.appendChild(s);
+        };
+
+        window.saveGbaState = function() {
+            if (window.EJS_emulator && typeof window.EJS_emulator.saveState === 'function') {
+                window.EJS_emulator.saveState();
+            } else if (window.EJS_player && window.EJS_player.saveState) {
+                window.EJS_player.saveState();
+            }
+        };
+
+        window.loadGbaState = function() {
+            if (window.EJS_emulator && typeof window.EJS_emulator.loadState === 'function') {
+                window.EJS_emulator.loadState();
+            } else if (window.EJS_player && window.EJS_player.loadState) {
+                window.EJS_player.loadState();
+            }
         };
 
         window.setGbaSpeed = function(speed) {

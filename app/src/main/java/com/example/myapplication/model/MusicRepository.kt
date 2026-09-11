@@ -172,7 +172,7 @@ class MusicRepository {
     suspend fun obtenerCancionesGuardadas(token: String): List<Pista> {
         val todasLasCanciones = mutableListOf<Pista>()
         var offset = 0
-        val limit = 1000
+        val limit = 50
         var hayMas = true
 
         try {

@@ -66,6 +66,11 @@ class SpotifyViewModel : ViewModel() {
 
     val isLoading: Boolean get() = authViewModel.isLoading
     val errorMessage: String? get() = authViewModel.errorMessage
+    val modoLibreActivo: Boolean get() = authViewModel.modoLibreActivo
+
+    fun activarModoLibre(context: Context) = authViewModel.activarModoLibre(context)
+
+    fun desactivarModoLibre(context: Context) = authViewModel.desactivarModoLibre(context)
 
     fun setError(mensaje: String?) = authViewModel.setError(mensaje)
 

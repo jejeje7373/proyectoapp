@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,8 +102,9 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 24.dp)
+                .padding(top = 4.dp, bottom = 24.dp)
         ) {
             // Header Top Bar con Botón de Zona Arcade / Minijuegos
             Row(
@@ -115,7 +117,7 @@ fun HomeScreen(
                 androidx.compose.material3.IconButton(onClick = { mostrarZonaArcadeModal = true }) {
                     Icon(
                         imageVector = Icons.Default.SportsEsports,
-                        contentDescription = "Zona Arcade",
+                        contentDescription = "jueguitos:3",
                         tint = ColorCyan,
                         modifier = Modifier.size(28.dp)
                     )
@@ -201,24 +203,43 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             val estaConectadoSpotify = viewModel.tokenActual.isNotEmpty()
+            val modoLibre = viewModel.modoLibreActivo
 
-            if (!estaConectadoSpotify && !isLoading) {
-                Row(
+            if (!estaConectadoSpotify && !modoLibre && !isLoading) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
-                        onClick = onReautenticar,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(12.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Conectar con Spotify", color = Color.White, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Button(
+                            onClick = {
+                                viewModel.desactivarModoLibre(context)
+                                onReautenticar()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .height(46.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Conectar con Spotify", color = Color.White, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                        }
+
+                        Button(
+                            onClick = { viewModel.activarModoLibre(context) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Modo Libre 🎵", color = Color.LightGray, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -233,7 +254,7 @@ fun HomeScreen(
                 ) {
                     CircularProgressIndicator(color = ColorCyan)
                 }
-            } else if (errorMessage != null && estaVacio) {
+            } else if (errorMessage != null && !modoLibre && estaVacio) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -254,12 +275,29 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(errorMessage, color = Color.LightGray, fontFamily = com.example.myapplication.Mona12Font)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = onReautenticar,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                            modifier = Modifier.fillMaxWidth()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Re-conectar con Spotify", color = Color.White, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold)
+                            Button(
+                                onClick = {
+                                    viewModel.desactivarModoLibre(context)
+                                    onReautenticar()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Re-conectar", color = Color.White, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+
+                            Button(
+                                onClick = { viewModel.activarModoLibre(context) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Modo Libre", color = Color.LightGray, fontFamily = com.example.myapplication.Mona12Font, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -370,7 +408,7 @@ fun HomeScreen(
                             }
                         }
 
-                        // Opción 2: Emulador Game Boy Advance
+                        // Opción 2: Emulador Game Boy Advance (Nativo)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -378,7 +416,7 @@ fun HomeScreen(
                                 .background(Color(0xFF222B30))
                                 .clickable {
                                     mostrarZonaArcadeModal = false
-                                    onNavigateToGba()
+                                    context.startActivity(android.content.Intent(context, com.example.myapplication.view.screen.GbaActivity::class.java))
                                 }
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically

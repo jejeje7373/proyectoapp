@@ -67,11 +67,37 @@ class SpotifyAuthViewModel : ViewModel() {
         }
     }
 
+    var modoLibreActivo by mutableStateOf(false)
+        private set
+
+    fun activarModoLibre(context: Context) {
+        modoLibreActivo = true
+        errorMessage = null
+        try {
+            val prefs = context.getSharedPreferences("spotify_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("modo_libre_activo", true).apply()
+            Log.d("SPOTIFY_DEBUG", "Modo Libre activado sin Spotify.")
+        } catch (e: Exception) {
+            Log.e("SPOTIFY_DEBUG", "Error guardando modo libre: ${e.message}")
+        }
+    }
+
+    fun desactivarModoLibre(context: Context) {
+        modoLibreActivo = false
+        try {
+            val prefs = context.getSharedPreferences("spotify_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("modo_libre_activo", false).apply()
+        } catch (e: Exception) {
+            Log.e("SPOTIFY_DEBUG", "Error cambiando modo libre: ${e.message}")
+        }
+    }
+
     fun cargarTokenGuardado(context: Context) {
         try {
             val prefs = context.getSharedPreferences("spotify_prefs", Context.MODE_PRIVATE)
             val token = prefs.getString("token_actual", "") ?: ""
             val refreshToken = prefs.getString("refresh_token_actual", "") ?: ""
+            modoLibreActivo = prefs.getBoolean("modo_libre_activo", false)
 
             if (refreshToken.isNotEmpty()) {
                 refreshTokenActual = refreshToken
