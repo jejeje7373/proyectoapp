@@ -57,11 +57,14 @@ import com.example.myapplication.model.RetrofitClient
 import com.example.myapplication.view.screen.HomeScreen
 import com.example.myapplication.view.screen.PantallaDetallePlaylist
 import com.example.myapplication.view.screen.ReproductorScreen
+import com.example.myapplication.view.screen.PantallaLogin
 import com.example.myapplication.viewmodel.SpotifyViewModel
+import com.example.myapplication.viewmodel.UserViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val spotifyViewModel: SpotifyViewModel by viewModels()
+    private val userViewModel: UserViewModel by viewModels()
 
     private val CLIENT_ID = "131c4b536c5e4fb9ba630714c825fb9e"
     private val CLIENT_SECRET = "8bd786137dfe44d09904eed79e29c59d"
@@ -95,6 +98,7 @@ class MainActivity : ComponentActivity() {
         }
 
         spotifyViewModel.cargarTokenGuardado(this)
+        userViewModel.cargarSesionGuardada(this)
         if (spotifyViewModel.refreshTokenActual.isNotEmpty()) {
             spotifyViewModel.refrescarTokenConSpotify(this, CLIENT_ID, CLIENT_SECRET)
         }
@@ -142,7 +146,7 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(
                     navController = navController,
-                    startDestination = "home",
+                    startDestination = if (userViewModel.isLoggedIn) "home" else "login",
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black),
@@ -172,6 +176,17 @@ class MainActivity : ComponentActivity() {
                     }
                 ) {
 
+                composable("login") {
+                    PantallaLogin(
+                        userViewModel = userViewModel,
+                        onLoginExitoso = {
+                            navController.navigate("home") {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
                 composable("home") {
                     HomeScreen(
                         onNavigateToPlayer = { navController.navigate("player") },
@@ -183,7 +198,8 @@ class MainActivity : ComponentActivity() {
                         onNavigateToTetris = { navController.navigate("tetris") },
                         onNavigateToGba = { navController.navigate("gba_emulator") },
                         viewModel = spotifyViewModel,
-                        onReautenticar = { autenticarConSpotify() }
+                        onReautenticar = { autenticarConSpotify() },
+                        userViewModel = userViewModel
                     )
                 }
 
