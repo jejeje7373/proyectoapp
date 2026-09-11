@@ -14,36 +14,71 @@
     </style>
 </head>
 <body>
-    <div id="status-msg">🎮 Toca "CARGAR .GBA" arriba para elegir tu juego</div>
+    <div id="status-msg">🎮 Toca "ABRIR" arriba para elegir tu juego</div>
     <div id="canvas-container">
         <div id="game-box"></div>
     </div>
 
     <script>
+        function uint8ToBase64(bytes) {
+            var binary = "";
+            var len = bytes.byteLength;
+            var chunkSize = 8192;
+            for (var i = 0; i < len; i += chunkSize) {
+                var chunk = bytes.subarray(i, Math.min(i + chunkSize, len));
+                binary += String.fromCharCode.apply(null, chunk);
+            }
+            return window.btoa(binary);
+        }
+
+        function base64ToUint8(base64) {
+            var binary = window.atob(base64);
+            var len = binary.length;
+            var bytes = new Uint8Array(len);
+            for (var i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
         window.startGbaGame = function(filename) {
-            var msg = document.getElementById('status-msg');
-            if (msg) msg.style.display = 'none';
+            var msg = document.getElementById("status-msg");
+            if (msg) msg.style.display = "none";
 
-            var gameBox = document.getElementById('game-box');
-            if (gameBox) gameBox.innerHTML = '';
+            var gameBox = document.getElementById("game-box");
+            if (gameBox) gameBox.innerHTML = "";
 
-            var cleanName = (filename || 'Pokemon_Emerald').replace(/[^a-zA-Z0-9_\-]/g, '_');
+            var cleanName = (filename || "Pokemon_Emerald").replace(/[^a-zA-Z0-9_\-]/g, "_");
 
-            window.EJS_player = '#game-box';
-            window.EJS_core = 'gba';
+            window.EJS_player = "#game-box";
+            window.EJS_core = "gba";
             window.EJS_gameName = cleanName;
-            window.EJS_gameUrl = 'https://emulator.local/roms/' + cleanName + '.gba';
-            window.EJS_language = 'en-US';
+            window.EJS_gameUrl = "https://emulator.local/roms/" + cleanName + ".gba";
+            window.EJS_language = "en-US";
             window.EJS_threads = false;
             window.EJS_disableWebGL = true;
             window.EJS_volume = 0;
             window.EJS_defaultVolume = 0;
             window.EJS_startOnLoaded = true;
-            window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+            window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
 
-            var s = document.createElement('script');
-            s.id = 'ejs-loader-script';
-            s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+            window.EJS_onGameStart = function() {
+                console.log("Juego iniciado:", cleanName);
+                setTimeout(function() {
+                    try {
+                        if (window.GbaBridge && window.GbaBridge.hasSavedState(cleanName)) {
+                            console.log("Auto-cargando partida guardada...");
+                            window.loadGbaState();
+                        }
+                    } catch(e) {
+                        console.error("Error auto-cargando:", e);
+                    }
+                }, 1500);
+            };
+
+            var s = document.createElement("script");
+            s.id = "ejs-loader-script";
+            s.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
             s.onload = function() {
                 console.log("Loader.js cargado e iniciando emulación GBA...");
             };
@@ -51,42 +86,73 @@
         };
 
         window.saveGbaState = function() {
-            if (window.EJS_emulator && typeof window.EJS_emulator.saveState === 'function') {
-                window.EJS_emulator.saveState();
-            } else if (window.EJS_player && window.EJS_player.saveState) {
-                window.EJS_player.saveState();
+            try {
+                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) {
+                    console.warn("Emulador aún no listo para guardar");
+                    if (window.GbaBridge) window.GbaBridge.showToast("El juego todavía está cargando...");
+                    return false;
+                }
+                var state = window.EJS_emulator.gameManager.getState();
+                if (state && state.length > 0) {
+                    var b64 = uint8ToBase64(state);
+                    var romName = window.EJS_gameName || "default_rom";
+                    if (window.GbaBridge) {
+                        window.GbaBridge.saveStateToDisk(romName, b64);
+                    }
+                    return true;
+                }
+            } catch(e) {
+                console.error("Error al guardar partida:", e);
+                if (window.GbaBridge) window.GbaBridge.showToast("Error al guardar: " + e.message);
             }
+            return false;
         };
 
         window.loadGbaState = function() {
-            if (window.EJS_emulator && typeof window.EJS_emulator.loadState === 'function') {
-                window.EJS_emulator.loadState();
-            } else if (window.EJS_player && window.EJS_player.loadState) {
-                window.EJS_player.loadState();
+            try {
+                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) {
+                    console.warn("Emulador aún no listo para cargar");
+                    if (window.GbaBridge) window.GbaBridge.showToast("El juego todavía está cargando...");
+                    return false;
+                }
+                var romName = window.EJS_gameName || "default_rom";
+                var b64 = "";
+                if (window.GbaBridge) {
+                    b64 = window.GbaBridge.getSavedStateFromDisk(romName);
+                }
+                if (!b64 || b64.length === 0) {
+                    if (window.GbaBridge) window.GbaBridge.showToast("No hay partida guardada para este juego");
+                    return false;
+                }
+                var bytes = base64ToUint8(b64);
+                window.EJS_emulator.gameManager.loadState(bytes);
+                if (window.GbaBridge) {
+                    window.GbaBridge.showToast("📂 Partida cargada exitosamente");
+                }
+                return true;
+            } catch(e) {
+                console.error("Error al cargar partida:", e);
+                if (window.GbaBridge) window.GbaBridge.showToast("Error al cargar: " + e.message);
             }
+            return false;
         };
 
         window.setGbaSpeed = function(speed) {
-            if (window.EJS_emulator && typeof window.EJS_emulator.setSpeed === 'function') {
-                window.EJS_emulator.setSpeed(speed);
-            } else if (window.EJS_player && window.EJS_player.setSpeed) {
-                window.EJS_player.setSpeed(speed);
+            try {
+                if (window.EJS_emulator && window.EJS_emulator.setSpeed) {
+                    window.EJS_emulator.setSpeed(speed);
+                }
+            } catch(e) {
+                console.error("Error cambiando velocidad:", e);
             }
         };
 
         window.sendGbaKey = function(key, isPressed) {
-            var eventType = isPressed ? 'keydown' : 'keyup';
+            var eventType = isPressed ? "keydown" : "keyup";
             var keyCodeMap = {
-                'A': 90,       // Z key
-                'B': 88,       // X key
-                'L': 65,       // A key
-                'R': 83,       // S key
-                'START': 13,   // Enter key
-                'SELECT': 16,  // Shift key
-                'UP': 38,      // Up Arrow
-                'DOWN': 40,    // Down Arrow
-                'LEFT': 37,    // Left Arrow
-                'RIGHT': 39    // Right Arrow
+                "A": 90, "B": 88, "L": 65, "R": 83,
+                "START": 13, "SELECT": 16,
+                "UP": 38, "DOWN": 40, "LEFT": 37, "RIGHT": 39
             };
             var code = keyCodeMap[key];
             if (code) {
