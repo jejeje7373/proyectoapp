@@ -98,18 +98,7 @@ class GbaActivity : ComponentActivity() {
             webViewGba.evaluateJavascript("window.setGbaSpeed($speedVal);", null)
         }
 
-        val btnSaveStateGba: Button = findViewById(R.id.btnSaveStateGba)
-        val btnLoadStateGba: Button = findViewById(R.id.btnLoadStateGba)
 
-        btnSaveStateGba.setOnClickListener {
-            webViewGba.evaluateJavascript("window.saveGbaState();", null)
-            android.widget.Toast.makeText(this, "💾 Partida guardada en memoria", android.widget.Toast.LENGTH_SHORT).show()
-        }
-
-        btnLoadStateGba.setOnClickListener {
-            webViewGba.evaluateJavascript("window.loadGbaState();", null)
-            android.widget.Toast.makeText(this, "📂 Cargando partida guardada...", android.widget.Toast.LENGTH_SHORT).show()
-        }
 
         // Configuración de WebView NATIVO e independiente fuera de Compose
         webViewGba.apply {
@@ -125,6 +114,17 @@ class GbaActivity : ComponentActivity() {
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    val lastRom = getSharedPreferences("gba_prefs", MODE_PRIVATE).getString("last_rom_name", null)
+                    val romFile = File(cacheDir, "current_rom.gba")
+                    if (!lastRom.isNullOrEmpty() && romFile.exists() && romFile.length() > 0) {
+                        txtTitleGba.text = lastRom
+                        view?.evaluateJavascript("window.startGbaGame('$lastRom');", null)
+                        Log.d("GBA_ACTIVITY", "Auto-reanudando ROM: $lastRom")
+                    }
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?
@@ -181,6 +181,8 @@ class GbaActivity : ComponentActivity() {
             outputStream.flush()
             outputStream.close()
             inputStream.close()
+            val fileName = obtenerNombreArchivo(uri)
+            getSharedPreferences("gba_prefs", MODE_PRIVATE).edit().putString("last_rom_name", fileName).apply()
             Log.d("GBA_ACTIVITY", "ROM (${destFile.length()} bytes) guardada en caché local.")
             true
         } catch (e: Exception) {
