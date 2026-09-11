@@ -62,4 +62,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Google Sign-In (legacy client, funciona sin SHA-1 en debug)
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
 }
