@@ -14,7 +14,7 @@
     </style>
 </head>
 <body>
-    <div id="status-msg">🎮 Toca "ABRIR" arriba para elegir tu juego</div>
+    <div id="status-msg">🎮 Toca "ABRIR ROM" arriba para elegir tu juego</div>
     <div id="canvas-container">
         <div id="game-box"></div>
     </div>
@@ -41,9 +41,68 @@
             return bytes;
         }
 
-        // Conexión con el menú interno de EmulatorJS (Save State / Load State nativos)
+        // Auto-guardado periódico de la batería (.sav) cada 4 segundos
+        setInterval(function() {
+            try {
+                if (window.EJS_emulator && window.EJS_emulator.gameManager) {
+                    window.syncBatterySave();
+                }
+            } catch(e) {}
+        }, 4000);
+
+        window.syncBatterySave = function() {
+            try {
+                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) return false;
+                var savBytes = window.EJS_emulator.gameManager.getSaveFile(true);
+                if (savBytes && savBytes.length > 0) {
+                    var b64 = uint8ToBase64(savBytes);
+                    var romName = window.EJS_gameName || "default_rom";
+                    if (window.GbaBridge) {
+                        window.GbaBridge.saveBatteryFile(romName, b64);
+                    }
+                    return true;
+                }
+            } catch(e) {
+                console.warn("Aviso en syncBatterySave:", e);
+            }
+            return false;
+        };
+
+        window.restoreBatterySave = function() {
+            try {
+                if (!window.EJS_emulator || !window.EJS_emulator.gameManager) return false;
+                var romName = window.EJS_gameName || "default_rom";
+                var b64 = "";
+                if (window.GbaBridge) {
+                    b64 = window.GbaBridge.getBatteryFile(romName);
+                }
+                if (b64 && b64.length > 0) {
+                    var savBytes = base64ToUint8(b64);
+                    var gm = window.EJS_emulator.gameManager;
+                    var path = gm.getSaveFilePath();
+                    var paths = path.split("/");
+                    var cp = "";
+                    for (var i = 0; i < paths.length - 1; i++) {
+                        if (!paths[i]) continue;
+                        cp += "/" + paths[i];
+                        if (!gm.FS.analyzePath(cp).exists) gm.FS.mkdir(cp);
+                    }
+                    if (gm.FS.analyzePath(path).exists) gm.FS.unlink(path);
+                    gm.FS.writeFile(path, savBytes);
+                    gm.loadSaveFiles();
+                    console.log("Batería (.sav) restaurada para:", romName);
+                    return true;
+                }
+            } catch(e) {
+                console.warn("Aviso en restoreBatterySave:", e);
+            }
+            return false;
+        };
+
+        // Menú interno de EmulatorJS (Save State / Load State)
         window.EJS_onSaveState = function(data) {
             try {
+                window.syncBatterySave();
                 var stateBytes = (data && data.state) ? data.state : (window.EJS_emulator && window.EJS_emulator.gameManager ? window.EJS_emulator.gameManager.getState() : null);
                 if (stateBytes) {
                     var b64 = uint8ToBase64(stateBytes);
@@ -107,14 +166,21 @@
 
             window.EJS_onGameStart = function() {
                 console.log("Juego iniciado:", cleanName);
+
+                // 1. Restaurar batería (.sav) primero para que el juego detecte la partida guardada
+                setTimeout(function() {
+                    window.restoreBatterySave();
+                }, 600);
+
+                // 2. Si existe un Save State, restaurarlo tras boot
                 setTimeout(function() {
                     try {
                         if (window.GbaBridge && window.GbaBridge.hasSavedState(cleanName)) {
-                            console.log("Auto-cargando partida guardada...");
+                            console.log("Auto-cargando estado guardado...");
                             window.loadGbaState();
                         }
                     } catch(e) {
-                        console.error("Error auto-cargando:", e);
+                        console.error("Aviso auto-cargando estado:", e);
                     }
                 }, 1500);
             };
