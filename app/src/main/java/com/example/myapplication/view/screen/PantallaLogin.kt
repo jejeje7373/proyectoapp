@@ -43,9 +43,12 @@ fun PantallaLogin(
     val context = LocalContext.current
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
+    val tokenActual = spotifyViewModel.tokenActual
+    val modoLibre = spotifyViewModel.modoLibreActivo
+
     // Si ya conectó Spotify o activó modo libre, navegar a Home automáticamente
-    LaunchedEffect(spotifyViewModel.tokenActual, spotifyViewModel.modoLibreActivo) {
-        if (spotifyViewModel.tokenActual.isNotEmpty() || spotifyViewModel.modoLibreActivo) {
+    LaunchedEffect(tokenActual, modoLibre) {
+        if (tokenActual.isNotEmpty() || modoLibre) {
             onContinuarHome()
         }
     }
