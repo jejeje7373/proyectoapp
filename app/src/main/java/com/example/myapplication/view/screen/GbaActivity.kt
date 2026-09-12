@@ -121,7 +121,7 @@ class GbaActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     val lastRom = getSharedPreferences("gba_prefs", MODE_PRIVATE).getString("last_rom_name", null)
-                    val romFile = File(cacheDir, "current_rom.gba")
+                    val romFile = File(filesDir, "current_rom.gba")
                     if (!lastRom.isNullOrEmpty() && romFile.exists() && romFile.length() > 0) {
                         txtTitleGba.text = lastRom
                         view?.evaluateJavascript("window.startGbaGame('$lastRom');", null)
@@ -136,7 +136,7 @@ class GbaActivity : ComponentActivity() {
                     val url = request?.url?.toString() ?: ""
 
                     if (url.contains("emulator.local/roms/") || url.contains("emulator.local/current_rom.gba")) {
-                        val romFile = File(cacheDir, "current_rom.gba")
+                        val romFile = File(filesDir, "current_rom.gba")
                         if (romFile.exists() && romFile.length() > 0) {
                             val response = WebResourceResponse(
                                 "application/octet-stream",
@@ -179,8 +179,8 @@ class GbaActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         try {
-            // Auto-guardado al salir del emulador
-            webViewGba.evaluateJavascript("window.saveGbaState();", null)
+            // Auto-guardar tanto la batería del juego (.sav) como el estado (.state)
+            webViewGba.evaluateJavascript("window.syncBatterySave(); window.saveGbaState();", null)
         } catch (e: Exception) {
             Log.e("GBA_ACTIVITY", "Error en auto-guardado: ${e.message}")
         }
@@ -189,7 +189,7 @@ class GbaActivity : ComponentActivity() {
     private suspend fun guardarRomLocalmente(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
             val inputStream = contentResolver.openInputStream(uri) ?: return@withContext false
-            val destFile = File(cacheDir, "current_rom.gba")
+            val destFile = File(filesDir, "current_rom.gba")
             val outputStream = FileOutputStream(destFile)
             inputStream.copyTo(outputStream)
             outputStream.flush()
@@ -221,8 +221,40 @@ class GbaActivity : ComponentActivity() {
         return name
     }
 
-    // Bridge nativo que persiste los save states en el disco interno del dispositivo
+    // Bridge nativo que persiste los save states y batería (.sav) en el disco interno permanente
     class GbaBridge(private val context: Context) {
+        @JavascriptInterface
+        fun saveBatteryFile(romName: String, base64Sav: String) {
+            try {
+                val savesDir = File(context.filesDir, "gba_saves").apply { mkdirs() }
+                val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+                val saveFile = File(savesDir, "$cleanName.sav")
+                saveFile.writeText(base64Sav)
+                Log.d("GBA_BRIDGE", "Batería (.sav) guardada en disco: ${saveFile.absolutePath} (${saveFile.length()} bytes)")
+            } catch (e: Exception) {
+                Log.e("GBA_BRIDGE", "Error guardando batería: ${e.message}", e)
+            }
+        }
+
+        @JavascriptInterface
+        fun getBatteryFile(romName: String): String {
+            return try {
+                val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+                val saveFile = File(File(context.filesDir, "gba_saves"), "$cleanName.sav")
+                if (saveFile.exists()) saveFile.readText() else ""
+            } catch (e: Exception) {
+                Log.e("GBA_BRIDGE", "Error leyendo batería: ${e.message}", e)
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun hasBatteryFile(romName: String): Boolean {
+            val cleanName = romName.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+            val saveFile = File(File(context.filesDir, "gba_saves"), "$cleanName.sav")
+            return saveFile.exists() && saveFile.length() > 0
+        }
+
         @JavascriptInterface
         fun saveStateToDisk(romName: String, base64State: String) {
             try {
