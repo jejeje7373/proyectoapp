@@ -31,10 +31,10 @@ class SpotifyAuthViewModel : ViewModel() {
     var nombreUsuarioSpotify by mutableStateOf("yopooo")
         private set
 
-    var tokenActual: String = ""
+    var tokenActual by mutableStateOf("")
         private set
 
-    var refreshTokenActual: String = ""
+    var refreshTokenActual by mutableStateOf("")
         private set
 
     var webDeviceId by mutableStateOf<String?>(null)
