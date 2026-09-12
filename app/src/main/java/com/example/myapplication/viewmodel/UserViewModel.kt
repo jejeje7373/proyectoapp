@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.myapplication.model.GoogleAuthRequest
 import com.example.myapplication.model.RetrofitClient
 import com.example.myapplication.model.UserProfileResponse
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import kotlinx.coroutines.launch
 
 class UserViewModel : ViewModel() {
@@ -56,40 +57,49 @@ class UserViewModel : ViewModel() {
         }
     }
 
-    fun loginConGoogle(context: Context, idToken: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        viewModelScope.launch {
-            isLoading = true
-            errorMessage = null
-            try {
-                val response = RetrofitClient.fastApiService.loginConGoogle(GoogleAuthRequest(idToken))
-                if (response.isSuccessful && response.body() != null) {
-                    val user = response.body()!!
-                    currentUser = user
-                    isLoggedIn = true
-                    guardarSesion(context, user)
-                    Log.d("USER_AUTH", "Login exitoso: ${user.email}")
-                    onSuccess()
-                } else {
-                    val err = "Error ${response.code()}: ${response.errorBody()?.string()}"
-                    errorMessage = "No se pudo iniciar sesión"
-                    Log.e("USER_AUTH", err)
-                    onError(err)
+    fun procesarCuentaGoogle(context: Context, account: GoogleSignInAccount, idToken: String?) {
+        val email = account.email ?: ""
+        val name = account.displayName ?: if (email.contains("@")) email.substringBefore("@") else "Usuario"
+        val photo = account.photoUrl?.toString() ?: ""
+
+        val localProfile = UserProfileResponse(
+            email = email,
+            display_name = name,
+            picture_url = photo,
+            created_at = "",
+            last_login = ""
+        )
+
+        // 1. Inmediatamente actualizar estado de Compose para pasar al Paso 2 sin esperar al servidor
+        currentUser = localProfile
+        isLoggedIn = true
+        guardarSesion(context, localProfile)
+        Log.d("USER_AUTH", "Google Sign-In local exitoso para: $email")
+
+        // 2. Sincronizar en segundo plano con el servidor FastAPI
+        if (!idToken.isNullOrEmpty()) {
+            viewModelScope.launch {
+                try {
+                    val response = RetrofitClient.fastApiService.loginConGoogle(GoogleAuthRequest(idToken))
+                    if (response.isSuccessful && response.body() != null) {
+                        val serverProfile = response.body()!!
+                        currentUser = serverProfile
+                        guardarSesion(context, serverProfile)
+                        Log.d("USER_AUTH", "Usuario sincronizado con servidor: ${serverProfile.email}")
+                    } else {
+                        Log.w("USER_AUTH", "Aviso respuesta servidor: ${response.code()}")
+                    }
+                } catch (e: Exception) {
+                    Log.w("USER_AUTH", "Error sincronizando con servidor (offline): ${e.message}")
                 }
-            } catch (e: Exception) {
-                errorMessage = "Error de conexión"
-                Log.e("USER_AUTH", "Error en login: ${e.message}")
-                onError(e.message ?: "Error desconocido")
-            } finally {
-                isLoading = false
             }
         }
     }
 
     fun continuarSinCuenta(context: Context) {
-        // Modo invitado — funciones locales disponibles pero sin sincronización
         val prefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
         prefs.edit().putBoolean("modo_invitado", true).apply()
-        isLoggedIn = true // permitir pasar a la app
+        isLoggedIn = true
         currentUser = null
         Log.d("USER_AUTH", "Modo invitado activado")
     }
