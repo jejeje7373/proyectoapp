@@ -61,22 +61,15 @@ fun PantallaLogin(
             try {
                 val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
                 val account = task.getResult(ApiException::class.java)
-                val idToken = account?.idToken
-                if (idToken != null) {
-                    userViewModel.loginConGoogle(
+                if (account != null) {
+                    errorMsg = null
+                    userViewModel.procesarCuentaGoogle(
                         context = context,
-                        idToken = idToken,
-                        onSuccess = {
-                            errorMsg = null
-                            Log.d("LOGIN", "Google Login OK: ${userViewModel.userEmail}")
-                        },
-                        onError = { err ->
-                            errorMsg = "Error al verificar sesión: $err"
-                            Log.e("LOGIN", err)
-                        }
+                        account = account,
+                        idToken = account.idToken
                     )
                 } else {
-                    errorMsg = "No se recibió token de Google"
+                    errorMsg = "No se pudo obtener la cuenta de Google"
                 }
             } catch (e: ApiException) {
                 errorMsg = "Error Google (${e.statusCode})"
