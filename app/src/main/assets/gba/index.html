@@ -50,11 +50,19 @@
             } catch(e) {}
         }, 4000);
 
+        var lastSavedBatteryHash = "";
+
         window.syncBatterySave = function() {
             try {
                 if (!window.EJS_emulator || !window.EJS_emulator.gameManager) return false;
                 var savBytes = window.EJS_emulator.gameManager.getSaveFile(true);
                 if (savBytes && savBytes.length > 0) {
+                    var quickHash = savBytes.length + "_" + savBytes[0] + "_" + savBytes[Math.floor(savBytes.length / 2)] + "_" + savBytes[savBytes.length - 1];
+                    if (quickHash === lastSavedBatteryHash) {
+                        return false;
+                    }
+                    lastSavedBatteryHash = quickHash;
+
                     var b64 = uint8ToBase64(savBytes);
                     var romName = window.EJS_gameName || "default_rom";
                     if (window.GbaBridge) {
