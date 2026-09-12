@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private val REDIRECT_URI = "rototiporeproductor://callback"
 
     private var mostrarLoginDialog by mutableStateOf(false)
+    private var onLoginSuccessCallback: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +123,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val navController = rememberNavController()
+            DisposableEffect(navController) {
+                onLoginSuccessCallback = {
+                    navController.navigate("home") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
+                onDispose { onLoginSuccessCallback = null }
+            }
 
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -372,6 +381,7 @@ class MainActivity : ComponentActivity() {
                     spotifyViewModel.setError(null)
                     spotifyViewModel.guardarTokensEnPreferences(this@MainActivity, token, refreshToken)
                     spotifyViewModel.cargarPlaylists(token)
+                    onLoginSuccessCallback?.invoke()
                 } else {
                     val errorBody = response.errorBody()?.string() ?: ""
                     android.util.Log.e("SPOTIFY_DEBUG", "Aviso token Spotify (${response.code()}): $errorBody")
