@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Emulador GBA Retro</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-        body, html { width: 100vw; height: 100vh; background-color: #000; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: #fff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { width: 100vw; height: 100vh; background-color: #000; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+        input, textarea, select { user-select: text !important; -webkit-user-select: text !important; pointer-events: auto !important; }
         #canvas-container { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; background: #000; position: relative; }
         #game-box { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
         #status-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00E5FF; font-size: 15px; font-weight: bold; text-align: center; z-index: 99; padding: 16px; background: rgba(0,0,0,0.85); border-radius: 12px; border: 1px solid #00E5FF; pointer-events: none; }
