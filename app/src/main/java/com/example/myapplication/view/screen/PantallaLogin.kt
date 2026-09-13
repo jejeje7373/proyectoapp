@@ -98,7 +98,9 @@ fun PantallaLogin(
                 Brush.verticalGradient(
                     listOf(Color(0xFF070B14), Color(0xFF0F1A2E), Color(0xFF070B14))
                 )
-            ),
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
