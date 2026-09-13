@@ -59,7 +59,8 @@
             android:name=".view.screen.GbaActivity"
             android:hardwareAccelerated="true"
             android:theme="@style/Theme.MyApplication"
-            android:configChanges="orientation|screenSize" />
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard" />
 
         <service
             android:name=".model.MusicService"
