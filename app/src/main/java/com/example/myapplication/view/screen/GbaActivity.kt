@@ -61,16 +61,20 @@ class GbaActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_gba)
 
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+
         val rootLayout: View? = findViewById(R.id.rootGbaLayout)
         if (rootLayout != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
                 val statusBarInset = insets.getInsets(WindowInsetsCompat.Type.statusBars())
                 val navBarInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                val imeInset = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val bottomPadding = maxOf(navBarInset.bottom, imeInset.bottom)
                 v.setPadding(
                     v.paddingLeft,
-                    statusBarInset.top + 4,
+                    statusBarInset.top,
                     v.paddingRight,
-                    navBarInset.bottom + 4
+                    bottomPadding
                 )
                 insets
             }
@@ -99,12 +103,14 @@ class GbaActivity : ComponentActivity() {
             esVelocidadX2 = !esVelocidadX2
             val speedVal = if (esVelocidadX2) 2.0 else 1.0
             btnSpeedGba.text = if (esVelocidadX2) "2X" else "1X"
-            webViewGba.evaluateJavascript("window.setGbaSpeed($speedVal);", null)
+            webViewGba.evaluateJavascript("window.setGbaSpeed();", null)
         }
 
-        // Configuración de WebView NATIVO con Bridge para conectar los botones internos del emulador
+        // Configuración de WebView NATIVO con soporte para teclado virtual (cheats) y adaptabilidad
         webViewGba.apply {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            isFocusable = true
+            isFocusableInTouchMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -114,6 +120,25 @@ class GbaActivity : ComponentActivity() {
             settings.allowFileAccessFromFileURLs = true
             settings.allowUniversalAccessFromFileURLs = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
+                    result?.confirm()
+                    return true
+                }
+                override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult?): Boolean {
+                    return super.onJsPrompt(view, url, message, defaultValue, result)
+                }
+            }
+
+            setOnTouchListener { v, event ->
+                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+                    if (!v.hasFocus()) {
+                        v.requestFocus()
+                    }
+                }
+                false
+            }
 
             addJavascriptInterface(GbaBridge(this@GbaActivity), "GbaBridge")
 
