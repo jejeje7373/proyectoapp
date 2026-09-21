@@ -73,6 +73,7 @@ class SpotifyViewModel : ViewModel() {
     fun desactivarModoLibre(context: Context) = authViewModel.desactivarModoLibre(context)
 
     fun setError(mensaje: String?) = authViewModel.setError(mensaje)
+    fun limpiarError() = authViewModel.setError(null)
 
     fun guardarTokensEnPreferences(context: Context, token: String, refreshToken: String? = null) =
         authViewModel.guardarTokensEnPreferences(context, token, refreshToken)
