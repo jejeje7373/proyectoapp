@@ -32,7 +32,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -120,7 +122,7 @@ fun SeccionHorizontalCanciones(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = { onItemClick(pista.id) },
-                            onLongClick = { onItemLongClick?.invoke(pista) }
+                            onItemLongClick = { onItemLongClick?.invoke(pista) }
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -183,16 +185,17 @@ fun BarraInferiorReproductor(
             .background(ColorBarraInferior)
             .navigationBarsPadding()
     ) {
-        HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+        HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
 
+        // 1. Mini Reproductor
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Portada circular
+            // Portada
             Box(
                 modifier = Modifier
                     .size(38.dp)
@@ -230,7 +233,7 @@ fun BarraInferiorReproductor(
                 }
             }
 
-            // Botón Play/Pause animado — se reemplaza con spinner durante carga
+            // Play/Pause animado: se reemplaza por el spinner en el MISMO lugar durante la carga
             Box(
                 modifier = Modifier.size(40.dp),
                 contentAlignment = Alignment.Center
@@ -238,14 +241,14 @@ fun BarraInferiorReproductor(
                 AnimatedContent(
                     targetState = isSongLoading,
                     transitionSpec = {
-                        fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
                     },
-                    label = "play_loading_anim"
+                    label = "play_loading_swap"
                 ) { loading ->
                     if (loading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(22.dp),
-                            color = Color(0xFFDDDDDD),
+                            color = Color(0xFF1DB954),
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -253,7 +256,7 @@ fun BarraInferiorReproductor(
                             Icon(
                                 imageVector = if (estaReproduciendo) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (estaReproduciendo) "Pausa" else "Play",
-                                tint = Color(0xFFDDDDDD),
+                                tint = Color(0xFF1DB954),
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -268,6 +271,42 @@ fun BarraInferiorReproductor(
                     contentDescription = "Siguiente",
                     tint = Color(0xFF888888),
                     modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        HorizontalDivider(color = Color.White.copy(alpha = 0.04f))
+
+        // 2. Fila de botones de navegación: Convertidor, Reproductor grande, Playlists
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 3.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onCloudClick) {
+                Icon(
+                    imageVector = Icons.Default.Cloud,
+                    contentDescription = "Convertidor",
+                    tint = ColorMorado,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            IconButton(onClick = onClick) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = "Reproductor",
+                    tint = ColorMorado,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    imageVector = Icons.Default.Menu,
+                    contentDescription = "Mis Playlists",
+                    tint = ColorMorado,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
