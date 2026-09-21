@@ -123,11 +123,34 @@ class GbaActivity : ComponentActivity() {
 
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
-                    result?.confirm()
+                    android.app.AlertDialog.Builder(this@GbaActivity)
+                        .setMessage(message ?: "")
+                        .setPositiveButton("OK") { _, _ -> result?.confirm() }
+                        .setOnCancelListener { result?.cancel() }
+                        .show()
                     return true
                 }
-                override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult?): Boolean {
-                    return super.onJsPrompt(view, url, message, defaultValue, result)
+                override fun onJsPrompt(
+                    view: WebView?,
+                    url: String?,
+                    message: String?,
+                    defaultValue: String?,
+                    result: android.webkit.JsPromptResult?
+                ): Boolean {
+                    val input = android.widget.EditText(this@GbaActivity).apply {
+                        setText(defaultValue ?: "")
+                        selectAll()
+                        inputType = android.text.InputType.TYPE_CLASS_TEXT
+                    }
+                    android.app.AlertDialog.Builder(this@GbaActivity)
+                        .setTitle("Ingresar truco")
+                        .setMessage(message ?: "Código del truco:")
+                        .setView(input)
+                        .setPositiveButton("Confirmar") { _, _ -> result?.confirm(input.text.toString()) }
+                        .setNegativeButton("Cancelar") { _, _ -> result?.cancel() }
+                        .setOnCancelListener { result?.cancel() }
+                        .show()
+                    return true
                 }
             }
 
@@ -204,10 +227,11 @@ class GbaActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         try {
-            // Auto-guardar tanto la batería del juego (.sav) como el estado (.state)
-            webViewGba.evaluateJavascript("window.syncBatterySave(); window.saveGbaState();", null)
+            // Solo sincronizar la batería (.sav) — NO guardar partida automáticamente al salir
+            // ya que saveGbaState() al salir puede generar un estado corrupto
+            webViewGba.evaluateJavascript("window.syncBatterySave();", null)
         } catch (e: Exception) {
-            Log.e("GBA_ACTIVITY", "Error en auto-guardado: ${e.message}")
+            Log.e("GBA_ACTIVITY", "Error en sync batería: ${e.message}")
         }
     }
 
