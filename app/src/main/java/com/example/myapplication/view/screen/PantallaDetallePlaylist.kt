@@ -61,6 +61,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.myapplication.Mona12Font
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.example.myapplication.model.Pista
 import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.view.components.EditPlaylistDialog
@@ -95,6 +106,8 @@ fun PantallaDetallePlaylist(
     val playlistPortada = customPl?.portadaUrl ?: viewModel.cancionesMeGusta.firstOrNull()?.portadaUrl ?: ""
 
     var mostrarAgregarModal by remember { mutableStateOf(false) }
+    var mostrarBuscador by remember { mutableStateOf(false) }
+    var textoBusqueda by remember { mutableStateOf("") }
     var mostrarEditarModal by remember { mutableStateOf(false) }
     var mostrarErrorDialog by remember { mutableStateOf(false) }
 
@@ -173,9 +186,59 @@ fun PantallaDetallePlaylist(
                             )
                         }
                     }
+                    // Botón lupa de búsqueda
+                    IconButton(onClick = {
+                        mostrarBuscador = !mostrarBuscador
+                        if (!mostrarBuscador) textoBusqueda = ""
+                    }) {
+                        Icon(
+                            if (mostrarBuscador) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = if (mostrarBuscador) "Cerrar búsqueda" else "Buscar",
+                            tint = if (mostrarBuscador) Color(0xFFDDDDDD) else Color(0xFF555555),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+
+                // Barra de búsqueda animada
+                AnimatedVisibility(
+                    visible = mostrarBuscador,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
+                ) {
+                    OutlinedTextField(
+                        value = textoBusqueda,
+                        onValueChange = { textoBusqueda = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .imePadding(),
+                        placeholder = {
+                            Text(
+                                "Buscar en playlist...",
+                                color = Color(0xFF555555),
+                                fontSize = 13.sp,
+                                fontFamily = Mona12Font
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color.White.copy(alpha = 0.2f),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.08f),
+                            focusedContainerColor = Color(0xFF111111),
+                            unfocusedContainerColor = Color(0xFF111111),
+                            cursorColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        leadingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF555555), modifier = Modifier.size(18.dp))
+                        }
+                    )
+                }
 
                 when {
                     isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
