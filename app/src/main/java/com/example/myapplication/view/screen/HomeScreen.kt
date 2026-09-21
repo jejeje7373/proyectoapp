@@ -19,19 +19,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.view.components.NetworkAlertDialog
 import com.example.myapplication.view.components.SeccionHorizontalCanciones
@@ -112,7 +110,7 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(top = 4.dp, bottom = 24.dp)
             ) {
-                // Header
+                // Header con botón de Zona Arcade
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -120,17 +118,139 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    androidx.compose.material3.IconButton(onClick = { mostrarZonaArcadeModal = true }) {
+                    IconButton(onClick = { mostrarZonaArcadeModal = true }) {
                         Icon(
                             imageVector = Icons.Default.SportsEsports,
-                            contentDescription = "Minijuegos",
-                            tint = Color(0xFF555555),
-                            modifier = Modifier.size(22.dp)
+                            contentDescription = "Zona Arcade",
+                            tint = ColorCyan,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
+
+                // Estado del servidor / EC2
+                val serverStatus = viewModel.serverStatus
+                if (serverStatus.isNotEmpty() && serverStatus != "ONLINE") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "⚡ $serverStatus...",
+                            color = Color(0xFFFFD700),
+                            fontSize = 12.sp,
+                            fontFamily = com.example.myapplication.Mona12Font,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                // ==========================================
+                // Animación ASCII Hatsune Miku + Web Player
+                // ==========================================
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .padding(horizontal = 4.dp)
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            android.webkit.WebView(ctx).apply {
+                                layoutParams = android.view.ViewGroup.LayoutParams(
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.allowFileAccess = true
+                                settings.allowFileAccessFromFileURLs = true
+                                settings.allowUniversalAccessFromFileURLs = true
+                                android.webkit.WebView.setWebContentsDebuggingEnabled(true)
+
+                                addJavascriptInterface(
+                                    object {
+                                        @android.webkit.JavascriptInterface
+                                        fun setDeviceId(deviceId: String) {
+                                            android.util.Log.d("SPOTIFY_DEBUG", "Device ID recibido: $deviceId")
+                                            viewModel.webDeviceId = deviceId
+                                        }
+                                    },
+                                    "AndroidBridge"
+                                )
+
+                                webViewClient = android.webkit.WebViewClient()
+                                setBackgroundColor(android.graphics.Color.parseColor("#050505"))
+                                loadUrl("file:///android_asset/index.html")
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = { webView ->
+                            webView.stopLoading()
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Botón reconectar / modo libre si no está conectado
+                val estaConectadoSpotify = viewModel.tokenActual.isNotEmpty()
+                val modoLibre = viewModel.modoLibreActivo
+
+                if (!estaConectadoSpotify && !modoLibre && !isLoading) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.desactivarModoLibre(context)
+                                    onReautenticar()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    "Re-conectar Spotify",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = com.example.myapplication.Mona12Font
+                                )
+                            }
+                            Button(
+                                onClick = { viewModel.activarModoLibre(context) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF222222)),
+                                modifier = Modifier
+                                    .weight(0.8f)
+                                    .height(44.dp),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    "Modo Libre",
+                                    color = Color.LightGray,
+                                    fontSize = 12.sp,
+                                    fontFamily = com.example.myapplication.Mona12Font
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
 
                 // Sección 1: Canciones Recientes
                 if (cancionesRecientes.isNotEmpty()) {
@@ -151,12 +271,12 @@ fun HomeScreen(
 
                 // Sección 2: Canciones de Me Gusta
                 if (cancionesMeGusta.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(28.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = Color.White.copy(alpha = 0.05f)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                     SeccionHorizontalCanciones(
                         titulo = "Me gusta · Spotify",
                         pistas = cancionesMeGusta,
@@ -174,14 +294,14 @@ fun HomeScreen(
 
                 // Sección 3: Música Descargada
                 if (cancionesDescargadas.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(28.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = Color.White.copy(alpha = 0.05f)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                     SeccionHorizontalCanciones(
-                        titulo = "Descargadas",
+                        titulo = "Música descargada",
                         pistas = cancionesDescargadas,
                         esCircular = false,
                         onItemClick = { pistaId ->
@@ -195,12 +315,18 @@ fun HomeScreen(
                 }
             }
 
-            // Modal Zona Arcade — minimalista
+            // Modal Zona Arcade
             if (mostrarZonaArcadeModal) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { mostrarZonaArcadeModal = false },
                     title = {
-                        Text("Minijuegos", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, fontFamily = com.example.myapplication.Mona12Font)
+                        Text(
+                            "Minijuegos",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            fontFamily = com.example.myapplication.Mona12Font
+                        )
                     },
                     text = {
                         Column(
@@ -211,7 +337,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF111111))
+                                    .background(Color(0xFF141414))
                                     .clickable {
                                         mostrarZonaArcadeModal = false
                                         onNavigateToTetris()
@@ -223,14 +349,14 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text("Tetris Clásico", color = Color.White, fontWeight = FontWeight.Medium, fontSize = 13.sp, fontFamily = com.example.myapplication.Mona12Font)
-                                    Text("Al ritmo de la música", color = Color(0xFF666666), fontSize = 11.sp, fontFamily = com.example.myapplication.Mona12Font)
+                                    Text("Al ritmo de la música", color = Color(0xFF777777), fontSize = 11.sp, fontFamily = com.example.myapplication.Mona12Font)
                                 }
                             }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF111111))
+                                    .background(Color(0xFF141414))
                                     .clickable {
                                         mostrarZonaArcadeModal = false
                                         context.startActivity(android.content.Intent(context, com.example.myapplication.view.screen.GbaActivity::class.java))
@@ -241,8 +367,8 @@ fun HomeScreen(
                                 Text("🎮", fontSize = 20.sp)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text("Emulador GBA", color = Color(0xFFCCCCCC), fontWeight = FontWeight.Medium, fontSize = 13.sp, fontFamily = com.example.myapplication.Mona12Font)
-                                    Text("Cargá tu juego .gba", color = Color(0xFF666666), fontSize = 11.sp, fontFamily = com.example.myapplication.Mona12Font)
+                                    Text("Emulador GBA", color = ColorCyan, fontWeight = FontWeight.Medium, fontSize = 13.sp, fontFamily = com.example.myapplication.Mona12Font)
+                                    Text("Cargá tu juego .gba con trucos", color = Color(0xFF777777), fontSize = 11.sp, fontFamily = com.example.myapplication.Mona12Font)
                                 }
                             }
                         }
@@ -250,10 +376,10 @@ fun HomeScreen(
                     confirmButton = {},
                     dismissButton = {
                         TextButton(onClick = { mostrarZonaArcadeModal = false }) {
-                            Text("Cerrar", color = Color(0xFF666666), fontFamily = com.example.myapplication.Mona12Font)
+                            Text("Cerrar", color = Color(0xFF777777), fontFamily = com.example.myapplication.Mona12Font)
                         }
                     },
-                    containerColor = Color(0xFF0D0D0D),
+                    containerColor = Color(0xFF101010),
                     shape = RoundedCornerShape(16.dp)
                 )
             }
@@ -270,7 +396,7 @@ fun HomeScreen(
                 )
             }
 
-            // SongOptionsPopover
+            // SongOptionsPopover (Minimalista)
             if (pistaOpcionesHome != null) {
                 SongOptionsPopover(
                     pista = pistaOpcionesHome!!,
@@ -283,11 +409,11 @@ fun HomeScreen(
                 )
             }
 
-            // NetworkAlertDialog para errores de Spotify
+            // NetworkAlertDialog para errores
             NetworkAlertDialog(
                 visible = mostrarErrorDialog,
                 titulo = "Sin conexión",
-                mensaje = errorMessage ?: "No se pudo cargar la música. Verificá tu sesión de Spotify.",
+                mensaje = errorMessage ?: "No se pudo cargar la música de Spotify.",
                 labelCancelar = "Cancelar",
                 labelAccion = "Reconectar",
                 onCancelar = {
