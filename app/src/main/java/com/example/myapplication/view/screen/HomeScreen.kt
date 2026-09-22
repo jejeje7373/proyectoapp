@@ -44,6 +44,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.view.components.NetworkAlertDialog
 import com.example.myapplication.view.components.SeccionHorizontalCanciones
+import com.example.myapplication.view.components.SeccionHorizontalPlaylists
 import com.example.myapplication.view.components.SongOptionsPopover
 import com.example.myapplication.viewmodel.SpotifyViewModel
 import com.example.myapplication.viewmodel.UserViewModel
@@ -252,6 +253,25 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
+
+                // Sección: Tus Playlists Creadas (Aparece automáticamente cuando se crea una)
+                val customPlaylists = viewModel.customPlaylists
+                if (customPlaylists.isNotEmpty()) {
+                    SeccionHorizontalPlaylists(
+                        titulo = "Tus Playlists",
+                        playlists = customPlaylists,
+                        onHeaderClick = onNavigateToPlaylists,
+                        onItemClick = { playlistId ->
+                            onNavigateToPlaylistDetail(playlistId)
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = Color.White.copy(alpha = 0.05f)
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
                 // Sección 1: Canciones Recientes
                 if (cancionesRecientes.isNotEmpty()) {
                     SeccionHorizontalCanciones(
