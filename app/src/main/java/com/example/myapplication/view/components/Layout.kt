@@ -163,6 +163,113 @@ fun SeccionHorizontalCanciones(
     }
 }
 
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SeccionHorizontalPlaylists(
+    titulo: String,
+    playlists: List<com.example.myapplication.model.Playlist>,
+    onHeaderClick: () -> Unit = {},
+    onItemClick: (String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onHeaderClick() }
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = titulo,
+                color = Color(0xFFCCCCCC),
+                fontFamily = Mona12Font,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
+            )
+            Icon(
+                Icons.Default.KeyboardArrowRight,
+                contentDescription = "Ver todas",
+                tint = Color(0xFF555555),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            items(playlists) { playlist ->
+                val interactionSource = remember { MutableInteractionSource() }
+                val isPressed by interactionSource.collectIsPressedAsState()
+                val scale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.93f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "playlist_press_scale"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .width(105.dp)
+                        .scale(scale)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = { onItemClick(playlist.id) }
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(105.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF161616)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (playlist.portadaUrl.isNotEmpty()) {
+                            AsyncImage(
+                                model = playlist.portadaUrl,
+                                contentDescription = playlist.nombre,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Menu,
+                                contentDescription = null,
+                                tint = Color(0xFF555555),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Text(
+                        text = playlist.nombre,
+                        color = Color(0xFFDDDDDD),
+                        fontFamily = Mona12Font,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "${playlist.cantidadPistas} canciones",
+                        color = Color(0xFF666666),
+                        fontFamily = Mona12Font,
+                        fontSize = 10.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun BarraInferiorReproductor(
     pistaActual: com.example.myapplication.model.Pista? = null,
