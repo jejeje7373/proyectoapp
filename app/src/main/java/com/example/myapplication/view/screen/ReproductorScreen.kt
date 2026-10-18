@@ -2,21 +2,11 @@ package com.example.myapplication.view.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
@@ -27,19 +17,8 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.myapplication.Mona12Font
 import com.example.myapplication.model.ExoPlayerManager
+import com.example.myapplication.view.components.BarraInferiorReproductor
 import com.example.myapplication.viewmodel.ModoBucle
 import com.example.myapplication.viewmodel.SpotifyViewModel
 import kotlinx.coroutines.delay
@@ -58,7 +38,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun ReproductorScreen(
     viewModel: SpotifyViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onNavigateToConverter: () -> Unit = {},
+    onNavigateToPlaylists: () -> Unit = {}
 ) {
     val pista = viewModel.pistaActual
     val estaReproduciendo = viewModel.estaReproduciendo
@@ -103,6 +85,7 @@ fun ReproductorScreen(
             .background(Color.Black)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -139,7 +122,6 @@ fun ReproductorScreen(
                 val formatoFijoLocal = if (pista?.previewUrl?.endsWith(".wav", ignoreCase = true) == true || pista?.artista?.contains("WAV", ignoreCase = true) == true) "WAV" else "MP3"
 
                 if (esCancionLocal) {
-                    // Canción ya descargada: Muestra su formato fijo en etiqueta gris fija
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -156,7 +138,6 @@ fun ReproductorScreen(
                         )
                     }
                 } else {
-                    // Canción de Spotify: Selector Dropdown interactivo para descargas
                     Box {
                         Row(
                             modifier = Modifier
@@ -175,19 +156,19 @@ fun ReproductorScreen(
                             )
                         }
 
-                        androidx.compose.material3.DropdownMenu(
+                        DropdownMenu(
                             expanded = mostrarMenuFormato,
                             onDismissRequest = { mostrarMenuFormato = false },
                             modifier = Modifier.background(Color(0xFF1E1E1E))
                         ) {
-                            androidx.compose.material3.DropdownMenuItem(
+                            DropdownMenuItem(
                                 text = { Text("MP3 (.mp3 - Comprimido)", color = if (formatoActual == "MP3") Color.Cyan else Color.White, fontFamily = Mona12Font, fontSize = 12.sp) },
                                 onClick = {
                                     viewModel.guardarFormatoPreferido(context, "mp3")
                                     mostrarMenuFormato = false
                                 }
                             )
-                            androidx.compose.material3.DropdownMenuItem(
+                            DropdownMenuItem(
                                 text = { Text("WAV (.wav - Sin Pérdida)", color = if (formatoActual == "WAV") Color.Cyan else Color.White, fontFamily = Mona12Font, fontSize = 12.sp) },
                                 onClick = {
                                     viewModel.guardarFormatoPreferido(context, "wav")
@@ -201,7 +182,6 @@ fun ReproductorScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Botón 3 rectángulos para ver la Fila de Reproducción
             IconButton(
                 onClick = { mostrarFilaReproduccion = true },
                 modifier = Modifier.size(48.dp)
@@ -216,7 +196,7 @@ fun ReproductorScreen(
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // Portada  (240.dp)
+        // Portada (240.dp)
         val portadaUrlAMostrar = pista?.portadaUrl?.takeIf { it.isNotEmpty() } ?: com.example.myapplication.viewmodel.DEFAULT_COVER_URL
         Box(
             modifier = Modifier
@@ -232,13 +212,13 @@ fun ReproductorScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(70.dp))
+        Spacer(modifier = Modifier.height(40.dp))
 
         // Animación Teto ASCII WebView en Fondo Negro Puro cargando Nombre de Canción y Artista
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(200.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black)
         ) {
@@ -285,7 +265,7 @@ fun ReproductorScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(120.dp))
+        Spacer(modifier = Modifier.height(40.dp))
 
         // Barra de progreso y tiempos sincronizados
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -328,51 +308,48 @@ fun ReproductorScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Controles de Reproducción posicionados más abajo
+        // Controles de Reproducción
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 24.dp),
+                .padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Botón Aleatorio
             IconButton(onClick = { viewModel.alternarAleatorio() }) {
                 Icon(
                     imageVector = Icons.Default.Shuffle,
                     contentDescription = "Aleatorio",
                     tint = if (esAleatorio) Color(0xFF1DB954) else Color.Gray,
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(42.dp)
                 )
             }
 
-            // Botón Retroceder / Anterior
             IconButton(onClick = { viewModel.anteriorCancion(context) }) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
                     contentDescription = "Anterior",
                     tint = Color.White,
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(42.dp)
                 )
             }
 
-            // Botón Play / Pausa + Círculo de Carga Sincronizado
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (viewModel.isSongLoading) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        modifier = Modifier.size(60.dp),
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(42.dp),
                         color = Color.Cyan,
                         strokeWidth = 3.dp
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
 
                 IconButton(
                     onClick = { viewModel.alternarReproduccion(context) },
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(54.dp)
                         .clip(CircleShape)
                         .background(Color.Cyan)
                 ) {
@@ -380,36 +357,34 @@ fun ReproductorScreen(
                         imageVector = if (estaReproduciendo) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (estaReproduciendo) "Pausa" else "Play",
                         tint = Color.White,
-                        modifier = Modifier.size(60.dp)
+                        modifier = Modifier.size(36.dp)
                     )
                 }
             }
 
-            // Botón Avanzar / Siguiente
             IconButton(onClick = { viewModel.siguienteCancion(context) }) {
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = "Siguiente",
                     tint = Color.White,
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(42.dp)
                 )
             }
 
-            // Botón Bucle / Repetir
             IconButton(onClick = { viewModel.alternarBucle(context) }) {
                 Icon(
                     imageVector = if (modoBucle == ModoBucle.CANCION) Icons.Default.RepeatOne else Icons.Default.Repeat,
                     contentDescription = "Repetir",
                     tint = if (modoBucle != ModoBucle.OFF) Color(0xFF1DB954) else Color.Gray,
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(42.dp)
                 )
             }
         }
     }
 
-    // Modal Fila de Reproducción (3 Rectángulos)
+    // Modal Fila de Reproducción
     if (mostrarFilaReproduccion) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { mostrarFilaReproduccion = false },
             title = {
                 Row(
@@ -507,7 +482,7 @@ fun ReproductorScreen(
             },
             confirmButton = {},
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { mostrarFilaReproduccion = false }) {
+                TextButton(onClick = { mostrarFilaReproduccion = false }) {
                     Text("CERRAR", color = Color.Gray, fontFamily = Mona12Font)
                 }
             },

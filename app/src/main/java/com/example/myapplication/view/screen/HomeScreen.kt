@@ -107,9 +107,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 4.dp, bottom = 24.dp)
+                    .padding(bottom = 12.dp)
             ) {
                 // Header con botón de Zona Arcade
                 Row(
@@ -132,8 +131,8 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 // Estado del servidor / EC2
-                val serverStatus = viewModel.serverStatus
-                if (serverStatus.isNotEmpty() && serverStatus != "ONLINE") {
+                val serverStatus = viewModel.serverStatusText
+                if (!serverStatus.isNullOrEmpty() && serverStatus != "Servidor activo") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

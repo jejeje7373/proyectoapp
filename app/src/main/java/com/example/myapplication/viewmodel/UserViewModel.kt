@@ -80,7 +80,7 @@ class UserViewModel : ViewModel() {
         if (!idToken.isNullOrEmpty()) {
             viewModelScope.launch {
                 try {
-                    val response = RetrofitClient.fastApiService.loginConGoogle(GoogleAuthRequest(idToken))
+                    val response = RetrofitClient.fastApi.loginConGoogle(GoogleAuthRequest(idToken))
                     if (response.isSuccessful && response.body() != null) {
                         val serverProfile = response.body()!!
                         currentUser = serverProfile

@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowForward
@@ -37,6 +39,8 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -52,8 +56,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -254,121 +260,78 @@ fun PantallaTetris(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Tablero Principal + Siguiente Pieza (Totalmente adaptable)
-            BoxWithConstraints(
+            // Tablero Principal Centrado
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                // Tablero de Tetris con escala reactiva a la música
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(0.5f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF0A0A0A))
+                        .border(1.5.dp, Color.Cyan.copy(alpha = realTimeFlashAlpha.coerceIn(0.3f, 1.0f)), RoundedCornerShape(8.dp))
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Tablero de Tetris con escala reactiva a la música
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(0.5f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF0A0A0A))
-                            .border(1.5.dp, Color.Cyan.copy(alpha = realTimeFlashAlpha.coerceIn(0.3f, 1.0f)), RoundedCornerShape(8.dp))
-                            .scale(realTimeScale),
-                        contentAlignment = Alignment.Center
+                            .fillMaxSize()
+                            .clipToBounds()
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            for (row in 0 until 20) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    horizontalArrangement = Arrangement.SpaceEvenly
-                                ) {
-                                    for (col in 0 until 10) {
-                                        val colorVal = tetrisViewModel.boardDisplay[row][col]
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxHeight()
-                                                .padding(0.6.dp)
-                                                .clip(RoundedCornerShape(2.dp))
-                                                .background(
-                                                    if (colorVal != 0) Color(colorVal) else Color(0xFF121212)
-                                                )
-                                        )
+                        for (r in 0 until tetrisViewModel.rows) {
+                            Row(modifier = Modifier.weight(1f)) {
+                                for (c in 0 until tetrisViewModel.columns) {
+                                    val isCurrentPieceCell = tetrisViewModel.currentPieceBlocks.any { (bx, by) ->
+                                        tetrisViewModel.currentPieceX + bx == c && tetrisViewModel.currentPieceY + by == r
                                     }
-                                }
-                            }
-                        }
 
-                        // Overlay cuando está en Pausa
-                        if (tetrisViewModel.isPaused) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.75f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "PAUSA",
-                                    color = Color(0xFFFFD700),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = Mona12Font
-                                )
+                                    val cellColor = if (isCurrentPieceCell) {
+                                        tetrisViewModel.currentPieceType.color
+                                    } else {
+                                        tetrisViewModel.boardGrid[r][c]
+                                    }
+
+                                    val alphaVal = if (isCurrentPieceCell && viewModel.estaReproduciendo) realTimeFlashAlpha else 1.0f
+
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                            .padding(0.8.dp)
+                                            .graphicsLayer {
+                                                if (isCurrentPieceCell && viewModel.estaReproduciendo) {
+                                                    scaleX = realTimeScale
+                                                    scaleY = realTimeScale
+                                                }
+                                            }
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background((cellColor ?: Color(0xFF141414)).copy(alpha = alphaVal.coerceIn(0.25f, 1.0f)))
+                                    )
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    // Panel Lateral: Siguiente Pieza
-                    Column(
-                        modifier = Modifier
-                            .width(84.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF141414))
-                            .border(0.8.dp, Color.DarkGray, RoundedCornerShape(8.dp))
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "SIGUIENTE",
-                            color = Color.LightGray,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = Mona12Font
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                    // Overlay cuando está en Pausa
+                    if (tetrisViewModel.isPaused) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF0A0A0A)),
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.75f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column {
-                                val nextGrid = tetrisViewModel.nextPiece.shape
-                                for (r in nextGrid.indices) {
-                                    Row {
-                                        for (c in nextGrid[r].indices) {
-                                            val isFilled = nextGrid[r][c] == 1
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(12.dp)
-                                                    .padding(0.6.dp)
-                                                    .background(
-                                                        if (isFilled) Color(tetrisViewModel.nextPiece.color) else Color.Transparent
-                                                    )
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            Text(
+                                "PAUSA",
+                                color = Color(0xFFFFD700),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = Mona12Font
+                            )
                         }
                     }
                 }
@@ -376,89 +339,111 @@ fun PantallaTetris(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Controles Táctiles Adaptables y Ergonómicos
-            Column(
+            // Zona Inferior (Debajo del Tablero): Controles Flechas Minimalistas + Siguiente Pieza al Lado
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Fila 1: Izquierda, Rotar, Derecha
+                // Controles Flechas Minimalistas con Espaciado Holgado (8.dp entre cada botón)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
+                    // Izquierda ◄
+                    IconButton(
                         onClick = { tetrisViewModel.moveLeft() },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .padding(horizontal = 3.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C1C1C)),
-                        shape = RoundedCornerShape(8.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1A1A1E))
                     ) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Izquierda", tint = Color.Cyan)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Izquierda", tint = ColorCyan, modifier = Modifier.size(22.dp))
                     }
 
-                    Button(
+                    // Rotar 🔄
+                    IconButton(
                         onClick = { tetrisViewModel.rotate() },
                         modifier = Modifier
-                            .weight(1.3f)
-                            .height(44.dp)
-                            .padding(horizontal = 3.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
-                        shape = RoundedCornerShape(8.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1E2630))
                     ) {
-                        Icon(Icons.Default.RotateRight, contentDescription = "Rotar", tint = Color.Black)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("ROTAR", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp, fontFamily = Mona12Font)
+                        Icon(Icons.Default.RotateRight, contentDescription = "Rotar", tint = ColorCyan, modifier = Modifier.size(22.dp))
                     }
 
-                    Button(
+                    // Derecha ►
+                    IconButton(
                         onClick = { tetrisViewModel.moveRight() },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .padding(horizontal = 3.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C1C1C)),
-                        shape = RoundedCornerShape(8.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1A1A1E))
                     ) {
-                        Icon(Icons.Default.ArrowForward, contentDescription = "Derecha", tint = Color.Cyan)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Derecha", tint = ColorCyan, modifier = Modifier.size(22.dp))
+                    }
+
+                    // Bajar Suave ▼
+                    IconButton(
+                        onClick = { tetrisViewModel.step() },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1A1A1E))
+                    ) {
+                        Icon(Icons.Default.ArrowDownward, contentDescription = "Abajo", tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+
+                    // Caída Rápida ⏬
+                    IconButton(
+                        onClick = { tetrisViewModel.hardDrop() },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1DB954))
+                    ) {
+                        Icon(Icons.Default.KeyboardDoubleArrowDown, contentDescription = "Caída Rápida", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
 
-                // Fila 2: Bajar Suave y Caída Rápida Instantánea
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                // Caja Siguiente Pieza (Al lado de los botones flecha)
+                Card(
+                    modifier = Modifier.width(78.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF121214)),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Button(
-                        onClick = { tetrisViewModel.step() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .padding(horizontal = 3.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF262626)),
-                        shape = RoundedCornerShape(8.dp)
+                    Column(
+                        modifier = Modifier.padding(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Bajar", tint = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("ABAJO", color = Color.White, fontSize = 11.sp, fontFamily = Mona12Font)
-                    }
-
-                    Button(
-                        onClick = { tetrisViewModel.hardDrop() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .padding(horizontal = 3.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(Icons.Default.KeyboardDoubleArrowDown, contentDescription = "Caída Rápida", tint = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("CAÍDA RÁPIDA", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, fontFamily = Mona12Font)
+                        Text("SIGUIENTE", color = Color.Gray, fontSize = 8.sp, fontWeight = FontWeight.Bold, fontFamily = Mona12Font)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF080808)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val nextType = tetrisViewModel.nextPieceType
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                for (r in 0..2) {
+                                    Row {
+                                        for (c in 0..3) {
+                                            val exists = nextType.shape.any { it.first == c && it.second == r }
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(9.dp)
+                                                    .padding(0.5.dp)
+                                                    .background(if (exists) nextType.color else Color.Transparent)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -122,7 +122,7 @@ fun SeccionHorizontalCanciones(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = { onItemClick(pista.id) },
-                            onItemLongClick = { onItemLongClick?.invoke(pista) }
+                            onLongClick = { onItemLongClick?.invoke(pista) }
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {

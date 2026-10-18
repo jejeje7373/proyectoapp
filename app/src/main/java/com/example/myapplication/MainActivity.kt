@@ -49,6 +49,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -235,6 +236,7 @@ class MainActivity : ComponentActivity() {
                 composable("tetris") {
                     com.example.myapplication.view.screen.PantallaTetris(
                         viewModel = spotifyViewModel,
+                        userViewModel = userViewModel,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate("home") {
